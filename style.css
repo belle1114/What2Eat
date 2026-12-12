@@ -1,5 +1,5 @@
 :root{
-  color-scheme:light dark;
+  color-scheme:light;
   --bg:light-dark(#f8eee0,#241311);
   --card:light-dark(#fffaf3,#311b18);
   --soft:light-dark(#f1e0c9,#3f2420);
@@ -163,3 +163,5 @@ h3.day{font-family:Fredoka,Nunito,sans-serif;font-size:16px;color:var(--mute);ma
 .vd{font-weight:800;padding:2px 9px;border-radius:10px;font-size:12px}
 .vd.love{background:#ffe9a8;color:#6b4a00}.vd.ok{background:var(--soft);color:var(--ink)}.vd.meh{background:#f6d0cc;color:#8a1a10}
 nav button{font-size:11px}
+
+:root,:root[data-theme]{color-scheme:light}
