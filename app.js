@@ -378,10 +378,59 @@ function decide(){
 }
 
 /* ---------- history ---------- */
-function ate(r,mode){
-  hist.push({key:keyOf(r),name:r.name,date:Date.now()});if(hist.length>300)hist=hist.slice(-300);saveHist();
-  toast(`Saved: ate at ${r.name} today`);render();
-  if(mode==='ex'&&!isFav(r))setTimeout(()=>toast('Liked it? Tap the heart to add it to favourites'),2800);
+const VERDICTS=[['love','Loved it'],['ok','It was OK'],['meh','Not again']];
+const hid=h=>h.id||String(h.date);
+function ate(r,mode){$('#spin').hidden=true;openMealForm({key:keyOf(r),name:r.name,date:Date.now(),dish:'',spent:'',verdict:'',note:'',_menu:r.menu||'',_mode:mode})}
+function dateVal(t){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function openMealForm(h,isEdit){
+  const m={...h};const menu=(m._menu||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+  const favOpts=isEdit||m.key?'':`<div><label for="mPlace">Where?</label><input type="text" id="mPlace" list="favNames" placeholder="Restaurant name"><datalist id="favNames">${favs.map(f=>`<option value="${esc(f.name)}">`).join('')}</datalist></div>`;
+  openSheet(`<form class="form" id="mealf"><h2>${isEdit?'Edit meal':m.name?'What did you eat at '+esc(m.name)+'?':'Add a meal'}</h2>
+    ${favOpts}
+    <div><label for="mDish">What did you eat?</label><input type="text" id="mDish" value="${esc(m.dish)}" placeholder="e.g. Nasi lemak ayam, teh ais">
+      ${menu.length?`<div class="chips" style="margin-top:8px">${menu.map(x=>`<button type="button" class="chip" data-dish="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}</div>
+    <div><label>How was it?</label><div class="chips">${VERDICTS.map(([v,l])=>`<button type="button" class="chip ${m.verdict===v?'on':''}" data-verdict="${v}">${l}</button>`).join('')}</div></div>
+    <div class="row"><div><label for="mSpent">Spent (RM)</label><input type="number" id="mSpent" inputmode="decimal" min="0" step="0.1" value="${esc(m.spent)}" placeholder="optional"></div>
+      <div><label for="mDate">Date</label><input type="date" id="mDate" value="${dateVal(m.date)}" style="width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px"></div></div>
+    <div><label for="mNote">Note</label><input type="text" id="mNote" value="${esc(m.note)}" placeholder="e.g. Too salty today, go earlier next time"></div>
+    <button class="btn wide">Save</button>
+    ${isEdit?'<button type="button" class="btn ghost wide" id="mDel">Delete this meal</button>':''}
+    <button type="button" class="btn ghost wide" data-act="close">Cancel</button></form>`,el=>{
+    const f=$('#mealf',el);
+    f.onclick=e=>{const d=e.target.closest('[data-dish]');if(d){const i=$('#mDish',el);const cur=i.value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(d.dataset.dish))cur.push(d.dataset.dish);i.value=cur.join(', ');d.classList.add('on');return}
+      const v=e.target.closest('[data-verdict]');if(v){m.verdict=m.verdict===v.dataset.verdict?'':v.dataset.verdict;$$('[data-verdict]',el).forEach(b=>b.classList.toggle('on',b.dataset.verdict===m.verdict))}};
+    f.onsubmit=e=>{e.preventDefault();
+      if(!m.key){const n=$('#mPlace',el).value.trim();if(!n){toast('Type where you ate');return}const fv=favs.find(x=>x.name.toLowerCase()===n.toLowerCase());m.name=fv?fv.name:n;m.key=fv?fv.id:'n:'+n.toLowerCase()}
+      m.dish=$('#mDish',el).value.trim();m.spent=$('#mSpent',el).value;m.note=$('#mNote',el).value.trim();
+      const dv=$('#mDate',el).value;if(dv){const [y,mo,da]=dv.split('-').map(Number);const old=new Date(m.date);if(dateVal(m.date)!==dv)m.date=new Date(y,mo-1,da,old.getHours(),old.getMinutes()).getTime()}
+      const mode=m._mode;delete m._menu;delete m._mode;
+      if(isEdit){hist=hist.map(x=>hid(x)===hid(h)?m:x)}else{m.id=uid();hist.push(m);if(hist.length>1000)hist=hist.slice(-1000)}
+      hist.sort((a,b)=>a.date-b.date);saveHist();closeSheet();render();toast(isEdit?'Meal updated':`Saved to your history`);
+      if(!isEdit&&mode==='ex'&&!favs.some(x=>x.name===m.name))setTimeout(()=>toast('Liked it? Tap the heart to add it to favourites'),2800)};
+    const del=$('#mDel',el);if(del)del.onclick=()=>{if(del.dataset.sure){hist=hist.filter(x=>hid(x)!==hid(h));saveHist();closeSheet();render();toast('Deleted')}else{del.dataset.sure=1;del.textContent='Tap again to delete';del.style.background='var(--red)';del.style.color='#fff'}};
+  });
+}
+function dayLabel(t){const d=new Date(t),n=new Date();const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());const diff=Math.round((b-a)/864e5);
+  return diff===0?'Today':diff===1?'Yesterday':d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
+let histQ='';
+function renderHistory(){
+  const b=$('#histBody');const now=new Date();
+  const month=hist.filter(h=>{const d=new Date(h.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+  const spent=month.reduce((s,h)=>s+(+h.spent||0),0);
+  const cnt={};hist.forEach(h=>cnt[h.name]=(cnt[h.name]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const q=histQ.toLowerCase();
+  const list=[...hist].reverse().filter(h=>!q||[h.name,h.dish,h.note].join(' ').toLowerCase().includes(q));
+  let lastDay='',rows='';
+  for(const h of list){const dl=dayLabel(h.date);if(dl!==lastDay){rows+=`<h3 class="day">${esc(dl)}</h3>`;lastDay=dl}
+    const v=VERDICTS.find(x=>x[0]===h.verdict);
+    rows+=`<button class="meal" data-act="edithist" data-v="${esc(hid(h))}"><span class="mt"><b>${esc(h.name)}</b>${h.spent?`<span class="rm">RM${(+h.spent).toFixed(2).replace(/\.00$/,'')}</span>`:''}</span>
+      ${h.dish?`<span class="dish">${esc(h.dish)}</span>`:'<span class="dish none">Tap to add what you ate</span>'}
+      ${v||h.note?`<span class="mn">${v?`<span class="vd ${v[0]}">${v[1]}</span>`:''}${h.note?esc(h.note):''}</span>`:''}</button>`}
+  b.innerHTML=`<div class="stats"><div><b>${month.length}</b><span>meals this month</span></div><div><b>RM${spent.toFixed(2).replace(/\.00$/,"")}</b><span>spent this month</span></div></div>
+    ${top.length?`<div class="box"><div class="fl">Most visited</div>${top.map(([n,c],i)=>`<div class="toprow"><span>${i+1}. ${esc(n)}</span><b>${c}×</b></div>`).join('')}</div>`:''}
+    <div class="row" style="margin-bottom:12px"><input type="search" id="hQ" placeholder="Search dishes or places" value="${esc(histQ)}"><button class="btn" data-act="addmeal" style="flex:none">+ Add</button></div>
+    ${list.length?rows:`<div class="empty"><h2>${hist.length?'No matches':'No meals yet'}</h2><p>${hist.length?'Try another word.':'Tap <b>We ate here</b> on a restaurant, or <b>+ Add</b> to log a meal.'}</p></div>`}`;
+  const hq=$('#hQ');hq.oninput=()=>{histQ=hq.value;const pos=hq.selectionStart;renderHistory();const n=$('#hQ');n.focus();n.setSelectionRange(pos,pos)};
 }
 
 /* ---------- settings ---------- */
@@ -398,7 +447,7 @@ function renderSettings(){
   <div class="box"><h2>Meal history</h2>
     <label class="toggle">Avoid repeats for <select id="sAvoid" style="width:auto;margin-left:auto">${[1,2,3,4,5,7,10,14].map(n=>`<option ${n==S.avoidDays?'selected':''} value="${n}">${n} day${n>1?'s':''}</option>`).join('')}</select></label>
     <p class="hint">"Decide for me" skips places you ate at in this time.</p>
-    <div class="hist" style="margin-top:10px">${hl.length?hl.map(h=>`<div><span><b>${esc(h.name)}</b> · ${ago(h.date)}</span><button data-act="delhist" data-v="${h.date}" aria-label="Remove">✕</button></div>`).join(''):'<p class="hint">Tap "We ate here" on a place to log it.</p>'}</div></div>
+    <button class="btn ghost sm" style="margin-top:8px" data-act="tab" data-v="hist">See what you ate</button></div>
 
   <div class="box"><h2>Moods</h2><p class="hint">Shortcuts at the top of your list. Make your own with Filters → Save as mood.</p>
     <div class="hist" style="margin-top:8px">${moods.map(m=>`<div><span>${esc(m.name)}</span><button data-act="delmood" data-v="${esc(m.id)}" aria-label="Remove">✕</button></div>`).join('')}</div>
@@ -477,7 +526,8 @@ document.addEventListener('click',e=>{
       $('#mName',el).focus();$('#mf',el).onsubmit=ev=>{ev.preventDefault();const name=$('#mName',el).value.trim();if(!name)return;const {q,mood,...rest}=f;const id=uid();moods.push({id,name,f:JSON.parse(JSON.stringify(rest))});store.set('moods',moods);f.mood=id;saveF();closeSheet();render();toast('Mood saved')}});return}
   if(a==='delmood'){moods=moods.filter(x=>x.id!==b.dataset.v);store.set('moods',moods);render();return}
   if(a==='resetmoods'){moods=JSON.parse(JSON.stringify(DEF_MOODS));store.set('moods',moods);render();return}
-  if(a==='delhist'){hist=hist.filter(h=>String(h.date)!==b.dataset.v);saveHist();render();return}
+  if(a==='edithist'){const h=hist.find(x=>hid(x)===b.dataset.v);if(h){const f=favs.find(x=>x.id===h.key);openMealForm({...h,_menu:f?.menu||''},true)}return}
+  if(a==='addmeal'){openMealForm({key:'',name:'',date:Date.now(),dish:'',spent:'',verdict:'',note:''});return}
   if(a==='capmore'){S.cap=monthUsage()+50;saveS();render();toast(`Limit raised to ${S.cap} for this month`);return}
   if(a==='spinagain'){decide();return}
   if(a==='spinclose'){$('#spin').hidden=true;return}
@@ -506,6 +556,7 @@ function render(){
   if(tab==='fav'){renderMoods('fav');renderFilters('fav');renderList('fav')}
   if(tab==='ex')renderExplore();
   if(tab==='set')renderSettings();
+  if(tab==='hist')renderHistory();
 }
 $$('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $('#decide').onclick=decide;
