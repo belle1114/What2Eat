@@ -381,6 +381,9 @@ function decide(){
 const VERDICTS=[['love','Loved it'],['ok','It was OK'],['meh','Not again']];
 const hid=h=>h.id||String(h.date);
 function ate(r,mode){$('#spin').hidden=true;openMealForm({key:keyOf(r),name:r.name,date:Date.now(),dish:'',spent:'',verdict:'',note:'',_menu:r.menu||'',_mode:mode})}
+function timeVal(t){const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function fmtTime(t){return new Date(t).toLocaleTimeString('en-MY',{hour:'numeric',minute:'2-digit',hour12:true})}
+function mealOf(t){const h=new Date(t).getHours();return h<5?'Supper':h<11?'Breakfast':h<15?'Lunch':h<18?'Tea time':h<22?'Dinner':'Supper'}
 function dateVal(t){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function openMealForm(h,isEdit){
   const m={...h};const menu=(m._menu||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
@@ -390,8 +393,9 @@ function openMealForm(h,isEdit){
     <div><label for="mDish">What did you eat?</label><input type="text" id="mDish" value="${esc(m.dish)}" placeholder="e.g. Nasi lemak ayam, teh ais">
       ${menu.length?`<div class="chips" style="margin-top:8px">${menu.map(x=>`<button type="button" class="chip" data-dish="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}</div>
     <div><label>How was it?</label><div class="chips">${VERDICTS.map(([v,l])=>`<button type="button" class="chip ${m.verdict===v?'on':''}" data-verdict="${v}">${l}</button>`).join('')}</div></div>
-    <div class="row"><div><label for="mSpent">Spent (RM)</label><input type="number" id="mSpent" inputmode="decimal" min="0" step="0.1" value="${esc(m.spent)}" placeholder="optional"></div>
-      <div><label for="mDate">Date</label><input type="date" id="mDate" value="${dateVal(m.date)}" style="width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px"></div></div>
+    <div><label for="mSpent">Spent (RM)</label><input type="number" id="mSpent" inputmode="decimal" min="0" step="0.1" value="${esc(m.spent)}" placeholder="optional"></div>
+    <div class="row"><div><label for="mDate">Date</label><input type="date" id="mDate" value="${dateVal(m.date)}" class="dt"></div>
+      <div><label for="mTime">Time</label><input type="time" id="mTime" value="${timeVal(m.date)}" class="dt"></div></div>
     <div><label for="mNote">Note</label><input type="text" id="mNote" value="${esc(m.note)}" placeholder="e.g. Too salty today, go earlier next time"></div>
     <button class="btn wide">Save</button>
     ${isEdit?'<button type="button" class="btn ghost wide" id="mDel">Delete this meal</button>':''}
@@ -402,7 +406,7 @@ function openMealForm(h,isEdit){
     f.onsubmit=e=>{e.preventDefault();
       if(!m.key){const n=$('#mPlace',el).value.trim();if(!n){toast('Type where you ate');return}const fv=favs.find(x=>x.name.toLowerCase()===n.toLowerCase());m.name=fv?fv.name:n;m.key=fv?fv.id:'n:'+n.toLowerCase()}
       m.dish=$('#mDish',el).value.trim();m.spent=$('#mSpent',el).value;m.note=$('#mNote',el).value.trim();
-      const dv=$('#mDate',el).value;if(dv){const [y,mo,da]=dv.split('-').map(Number);const old=new Date(m.date);if(dateVal(m.date)!==dv)m.date=new Date(y,mo-1,da,old.getHours(),old.getMinutes()).getTime()}
+      const dv=$('#mDate',el).value||dateVal(m.date),tv=$('#mTime',el).value||timeVal(m.date);if(dv!==dateVal(m.date)||tv!==timeVal(m.date)){const [y,mo,da]=dv.split('-').map(Number);const [hh,mm]=tv.split(':').map(Number);m.date=new Date(y,mo-1,da,hh,mm).getTime()}
       const mode=m._mode;delete m._menu;delete m._mode;
       if(isEdit){hist=hist.map(x=>hid(x)===hid(h)?m:x)}else{m.id=uid();hist.push(m);if(hist.length>1000)hist=hist.slice(-1000)}
       hist.sort((a,b)=>a.date-b.date);saveHist();closeSheet();render();toast(isEdit?'Meal updated':`Saved to your history`);
@@ -423,7 +427,7 @@ function renderHistory(){
   let lastDay='',rows='';
   for(const h of list){const dl=dayLabel(h.date);if(dl!==lastDay){rows+=`<h3 class="day">${esc(dl)}</h3>`;lastDay=dl}
     const v=VERDICTS.find(x=>x[0]===h.verdict);
-    rows+=`<button class="meal" data-act="edithist" data-v="${esc(hid(h))}"><span class="mt"><b>${esc(h.name)}</b>${h.spent?`<span class="rm">RM${(+h.spent).toFixed(2).replace(/\.00$/,'')}</span>`:''}</span>
+    rows+=`<button class="meal" data-act="edithist" data-v="${esc(hid(h))}"><span class="when">${fmtTime(h.date)} · ${mealOf(h.date)}</span><span class="mt"><b>${esc(h.name)}</b>${h.spent?`<span class="rm">RM${(+h.spent).toFixed(2).replace(/\.00$/,'')}</span>`:''}</span>
       ${h.dish?`<span class="dish">${esc(h.dish)}</span>`:'<span class="dish none">Tap to add what you ate</span>'}
       ${v||h.note?`<span class="mn">${v?`<span class="vd ${v[0]}">${v[1]}</span>`:''}${h.note?esc(h.note):''}</span>`:''}</button>`}
   b.innerHTML=`<div class="stats"><div><b>${month.length}</b><span>meals this month</span></div><div><b>RM${spent.toFixed(2).replace(/\.00$/,"")}</b><span>spent this month</span></div></div>

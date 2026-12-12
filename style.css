@@ -165,3 +165,6 @@ h3.day{font-family:Fredoka,Nunito,sans-serif;font-size:16px;color:var(--mute);ma
 nav button{font-size:11px}
 
 :root,:root[data-theme]{color-scheme:light}
+
+.dt{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.meal .when{display:block;font-size:13px;font-weight:800;color:var(--mute);margin-bottom:2px}
