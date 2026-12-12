@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>What2Eat</title>
 <meta name="description" content="Your own list of favourite restaurants, with a map, filters, and a button that decides what to eat for you.">
-<meta name="theme-color" content="#d93a2b">
+<meta name="theme-color" content="#f8eee0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#241311" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="What2Eat">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@600;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -34,7 +35,7 @@
   </section>
 
   <section id="v-fav" class="view">
-    <div class="head"><h1>What2Eat</h1><button class="btn" data-act="new">+ Add place</button></div>
+    <div class="head"><h1><img class="logo" src="logo-wordmark.png" alt="What2Eat"></h1><button class="btn" data-act="new">+ Add place</button></div>
     <div class="moods" data-list="fav"></div>
     <div class="filters" data-list="fav"></div>
     <div class="list" id="favList"></div>
