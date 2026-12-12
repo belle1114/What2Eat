@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What2Eat</title>
+<meta name="description" content="Your own list of favourite restaurants, with a map, filters, and a button that decides what to eat for you.">
+<meta name="theme-color" content="#d93a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="What2Eat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="v-map" class="view">
+    <div id="map"></div>
+    <div class="maptop">
+      <div class="legend"><span><i class="dot fav"></i>Favourites</span><span><i class="dot ex"></i>Explore results</span><span><i class="dot home"></i>Home</span></div>
+    </div>
+    <div id="pickBar" class="pickbar" hidden><span>Tap the map where the restaurant is</span><button id="pickCancel" class="btn ghost sm">Cancel</button></div>
+    <div class="mapbtns">
+      <button id="mHome" class="fab" aria-label="Go to home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg></button>
+      <button id="mLoc" class="fab" aria-label="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-width="2" stroke="currentColor" fill="none"/></svg></button>
+      <button id="mAdd" class="fab main" aria-label="Add a restaurant here"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+    </div>
+  </section>
+
+  <section id="v-fav" class="view">
+    <div class="head"><h1>What2Eat</h1><button class="btn" data-act="new">+ Add place</button></div>
+    <div class="moods" data-list="fav"></div>
+    <div class="filters" data-list="fav"></div>
+    <div class="list" id="favList"></div>
+  </section>
+
+  <section id="v-ex" class="view">
+    <div class="head"><h1>Explore new places</h1></div>
+    <div id="exBody"></div>
+  </section>
+
+  <section id="v-set" class="view">
+    <div class="head"><h1>Settings</h1></div>
+    <div id="setBody"></div>
+  </section>
+</main>
+
+<button id="decide" class="decide"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/></svg>Decide for me</button>
+
+<nav>
+  <button data-tab="fav" class="on"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>Favourites</button>
+  <button data-tab="map"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Map</button>
+  <button data-tab="ex"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.5 6.5-2 5-5 2 2-5z"/></svg>Explore</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(-1 0)"/></svg>Settings</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden><div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
+
+<div id="spin" class="spin" hidden>
+  <div class="spinbox">
+    <p class="spinlabel">Today you're eating at…</p>
+    <div class="reel"><div id="reelName"></div></div>
+    <div id="spinResult"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
