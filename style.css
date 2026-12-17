@@ -173,9 +173,3 @@ nav button{font-size:11px}
 
 .panel{overscroll-behavior:contain}.xbtn{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:18px;font-weight:900;cursor:pointer;z-index:2}
 .grab{width:52px;height:6px;margin:4px auto 16px}
-
-/* map header strip */
-.maptop{top:0;left:0;right:0;padding:calc(8px + var(--st)) 10px 8px;background:var(--bg);border-bottom:1px solid var(--line);pointer-events:auto}
-.legend{box-shadow:none;background:var(--card);border:1px solid var(--line)}
-#map{top:calc(56px + var(--st))}
-.pickbar{top:calc(66px + var(--st))}
