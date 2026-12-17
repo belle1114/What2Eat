@@ -96,7 +96,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 .count{font-size:14px;color:var(--mute);font-weight:700;margin:0 0 8px}
 
 /* map */
-.maptop{position:absolute;top:calc(10px + var(--st));left:10px;right:10px;z-index:500;pointer-events:none;display:flex;justify-content:center}
+.maptop{position:absolute;top:calc(34px + var(--st));left:10px;right:10px;z-index:500;pointer-events:none;display:flex;justify-content:center}
 .legend{pointer-events:auto;display:flex;gap:12px;background:var(--card);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.15)}
 .legend span{display:flex;align-items:center;gap:5px}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
@@ -104,7 +104,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 .mapbtns{position:absolute;right:14px;bottom:calc(var(--navh) + 24px + var(--sb));z-index:500;display:grid;gap:10px}
 .fab{width:52px;height:52px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
 .fab.main{background:var(--red);color:#fff;width:60px;height:60px}
-.pickbar{position:absolute;left:10px;right:10px;top:calc(60px + var(--st));z-index:600;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
+.pickbar{position:absolute;left:10px;right:10px;top:calc(86px + var(--st));z-index:600;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
 .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .pin.fav{background:var(--red)}.pin.ex{background:#f2b800}.pin.home{background:#2a6fdb}.pin.me{background:#2a6fdb;border-radius:50%;width:18px;height:18px}
 .leaflet-container{font:inherit}
