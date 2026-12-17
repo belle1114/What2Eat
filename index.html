@@ -7,8 +7,8 @@
 <meta name="description" content="Your own list of favourite restaurants, with a map, filters, and a button that decides what to eat for you.">
 <meta name="theme-color" content="#f8eee0">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=13">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=13">
+<link rel="icon" href="icon-192.png?v=14">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@600;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main>
@@ -35,7 +35,7 @@
   </section>
 
   <section id="v-fav" class="view">
-    <div class="head"><h1><img class="logo" src="logo-wordmark.png?v=13" alt="What2Eat"></h1><button class="btn" data-act="new">+ Add place</button></div>
+    <div class="head"><h1><img class="logo" src="logo-wordmark.png?v=14" alt="What2Eat"></h1><button class="btn" data-act="new">+ Add place</button></div>
     <div class="moods" data-list="fav"></div>
     <div class="filters" data-list="fav"></div>
     <div class="list" id="favList"></div>
@@ -67,7 +67,7 @@
   <button data-tab="set"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(-1 0)"/></svg>Settings</button>
 </nav>
 
-<div id="sheet" class="sheet" hidden><div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="sheet" class="sheet" hidden><div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true"><div class="grab"></div><button class="xbtn" data-act="close" aria-label="Close">✕</button><div id="sheetBody"></div></div></div>
 
 <div id="spin" class="spin" hidden>
   <div class="spinbox">
@@ -81,6 +81,6 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet.markercluster.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

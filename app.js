@@ -350,7 +350,15 @@ async function revgeo(p){try{const r=await (await fetch(`https://nominatim.opens
 
 /* ---------- sheet ---------- */
 function openSheet(html,bind){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false;bind&&bind($('#sheetBody'));$('#sheet .panel').scrollTop=0}
-function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML=''}
+function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML='';$('#sheet .panel').style.transform=''}
+{const pn=$('#sheet .panel');let y0=null,dy=0,drag=false;
+  pn.addEventListener('touchstart',e=>{const t=e.target;const onHead=t.closest('.grab')||(e.touches[0].clientY-pn.getBoundingClientRect().top<70);
+    if(pn.scrollTop<=0&&(onHead||!t.closest('input,textarea,select'))){y0=e.touches[0].clientY;dy=0;drag=false}else y0=null},{passive:true});
+  pn.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;
+    if(dy>8&&pn.scrollTop<=0){drag=true;pn.style.transition='none';pn.style.transform=`translateY(${dy}px)`;e.preventDefault()}else if(dy<0&&!drag)y0=null},{passive:false});
+  pn.addEventListener('touchend',()=>{if(y0==null)return;pn.style.transition='transform .2s';
+    if(drag&&dy>110){pn.style.transform='translateY(100%)';setTimeout(()=>{pn.style.transition='';closeSheet()},180)}else pn.style.transform='';y0=null;drag=false});
+}
 
 /* ---------- add / edit form ---------- */
 let draft=null;
