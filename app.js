@@ -71,14 +71,15 @@ function enrich(r){const o=origin();const d=(o&&r.lat!=null)?km(o,r):null;return
 function applyFilter(list,f,mode){
   const q=(f.q||'').toLowerCase().trim();
   const out=list.map(enrich).filter(r=>{
-    if(mode==='fav'&&q&&![r.name,r.type,r.menu,r.notes,r.address,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q))return false;
+    if((mode==='fav'||!S.key)&&q&&![r.name,r.type,r.cuisine,r.menu,r.notes,r.address,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q))return false;
     if(f.maxKm&&(r.d==null||r.d>f.maxKm))return false;
     if(f.maxMin&&(r.t==null||r.t>f.maxMin))return false;
-    if(f.prices.length&&!f.prices.includes(r.price))return false;
-    if(mode==='fav'&&f.types.length&&!f.types.some(t=>(r.type||'').toLowerCase()===t.toLowerCase()))return false;
+    const freeEx=mode==='ex'&&!S.key;
+    if(!freeEx&&f.prices.length&&!f.prices.includes(r.price))return false;
+    if((mode==='fav'||!S.key)&&f.types.length&&!f.types.some(t=>(r.type||'').toLowerCase()===t.toLowerCase()))return false;
     if(mode==='fav'&&f.tags.length&&!f.tags.some(t=>(r.tags||[]).some(x=>x.toLowerCase()===t.toLowerCase())))return false;
     if(f.openNow&&r.open===false)return false;
-    if(f.minRating&&(r.rating||r.myRating||0)<f.minRating)return false;
+    if(!freeEx&&f.minRating&&(r.rating||r.myRating||0)<f.minRating)return false;
     if(f.hideRecent&&recent(r))return false;
     return true;
   });
@@ -97,6 +98,7 @@ function card(r,mode){
     <div class="ct"><h3>${esc(r.name)}</h3>${fav?'':`<button class="heart" data-act="addfav" data-k="${k}" aria-label="Add to favourites"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>`}</div>
     <div class="meta">${meta.join('')}</div>
     ${r.address?`<p class="addr">${esc(r.address)}</p>`:''}
+    ${r.hoursText&&r.open==null?`<p class="addr">Hours: ${esc(r.hoursText)}</p>`:''}
     ${tags?`<div class="tags">${tags}</div>`:''}
     ${r.menu?`<p class="note"><b>Menu / must try:</b> ${esc(r.menu)}</p>`:''}
     ${r.notes?`<p class="note">${esc(r.notes)}</p>`:''}
@@ -116,26 +118,27 @@ function fsummary(f,mode){const a=[];if(f.maxKm)a.push('≤'+f.maxKm+' km');if(f
 function chips(list,sel,name,label=x=>x,val=x=>x){return `<div class="chips">${list.map((x,i)=>{const v=val(x,i);return `<button class="chip ${sel.includes(v)?'on':''}" data-chip="${name}" data-v="${esc(v)}">${esc(label(x,i))}</button>`}).join('')}</div>`}
 function allTags(){const s=new Set(TAGS);favs.forEach(r=>(r.tags||[]).forEach(t=>s.add(t.toLowerCase())));return [...s]}
 function allTypes(){const s=new Set(TYPES);favs.forEach(r=>r.type&&s.add(r.type));return [...s]}
+const fOpen={};
 function renderFilters(mode){
   const box=$(`.filters[data-list="${mode}"]`);if(!box)return;const f=F[mode];const ex=mode==='ex';
-  const wasOpen=box.querySelector('details')?.open;
+  const wasOpen=fOpen[mode];
   const sel=(name,opts,cur)=>`<select data-sel="${name}">${opts.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
   box.innerHTML=`<details ${wasOpen?'open':''}><summary><span>Filters</span><span class="sum">${esc(fsummary(f,mode))}</span></summary><div class="fbody">
     ${ex?'':`<div><input type="search" data-in="q" placeholder="Search name, menu, notes" value="${esc(f.q)}"></div>`}
     <div><div class="fl">Distance from</div>${chips([['home','Home'],['here','Where I am now']],[S.origin],'origin',x=>x[1],x=>x[0])}</div>
     <div class="row"><div><div class="fl">Max distance</div>${sel('maxKm',[[0,'Any'],[1,'1 km'],[2,'2 km'],[3,'3 km'],[5,'5 km'],[10,'10 km'],[20,'20 km']],f.maxKm)}</div>
     <div><div class="fl">Max travel time</div>${sel('maxMin',[[0,'Any'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min']],f.maxMin)}</div></div>
-    <div><div class="fl">Price</div>${chips(PRICES,f.prices.map(String),'prices',(x)=>x[0]+' '+x[1],(x,i)=>String(i+1))}</div>
+    ${ex&&!S.key?'':`<div><div class="fl">Price</div>${chips(PRICES,f.prices.map(String),'prices',(x)=>x[0]+' '+x[1],(x,i)=>String(i+1))}</div>`}
     <div><div class="fl">Food type</div>${chips(ex?TYPES:allTypes(),f.types,'types')}</div>
     ${ex?'':`<div><div class="fl">Tags</div>${chips(allTags(),f.tags,'tags')}</div>`}
-    <div class="row"><div><div class="fl">Min rating</div>${sel('minRating',[[0,'Any'],[3.5,'3.5+'],[4,'4.0+'],[4.3,'4.3+'],[4.5,'4.5+']],f.minRating)}</div>
-    <div><div class="fl">Sort by</div>${sel('sort',[['near','Nearest'],['rating','Top rated'],['name','Name']],f.sort)}</div></div>
+    <div class="row">${ex&&!S.key?'':`<div><div class="fl">Min rating</div>${sel('minRating',[[0,'Any'],[3.5,'3.5+'],[4,'4.0+'],[4.3,'4.3+'],[4.5,'4.5+']],f.minRating)}</div>`}
+    <div><div class="fl">Sort by</div>${sel('sort',ex&&!S.key?[['near','Nearest'],['name','Name']]:[['near','Nearest'],['rating','Top rated'],['name','Name']],f.sort)}</div></div>
     <label class="toggle">Open now only<input type="checkbox" data-tg="openNow" ${f.openNow?'checked':''}></label>
     ${ex?'':`<label class="toggle">Skip places eaten in last ${S.avoidDays} days<input type="checkbox" data-tg="hideRecent" ${f.hideRecent?'checked':''}></label>`}
     <div class="row"><button class="btn ghost sm" data-act="fclear" data-m="${mode}">Clear filters</button><button class="btn ghost sm" data-act="savemood" data-m="${mode}">Save as mood</button></div>
     ${ex?'':'<p class="hint">Travel time is an estimate for driving. Places with no opening hours saved still show when "Open now" is on.</p>'}
   </div></details>`;
-  box.querySelector('details').addEventListener('toggle',()=>{});
+  const dt=box.querySelector('details');dt.addEventListener('toggle',()=>{fOpen[mode]=dt.open});
   box.oninput=box.onchange=e=>{
     const t=e.target;
     if(t.dataset.in){f.q=t.value;f.mood='';afterFilter(mode,true);return}
@@ -178,9 +181,8 @@ function renderList(mode){
 
 /* ---------- explore ---------- */
 function renderExplore(){
-  const b=$('#exBody');
-  if(!S.key){b.innerHTML=`<div class="box"><h2>Find new places with Google</h2><p>Explore shows restaurants near you that are <b>not</b> in your favourites, with Google ratings, opening hours and reviews.</p><p>It needs a free Google key. Once you have one, paste it in Settings.</p><button class="btn" data-act="tab" data-v="set">How to get a key</button></div>`;return}
-  b.innerHTML=`<div class="row" style="margin-bottom:12px"><input type="search" id="exQ" placeholder="What are you craving? e.g. nasi lemak" value="${esc(F.ex.q)}"><button class="btn" id="exGo" style="flex:none">Search</button></div>
+  const b=$('#exBody');const free=!S.key;
+  b.innerHTML=`<div class="row" style="margin-bottom:12px"><input type="search" id="exQ" placeholder="${free?'e.g. ramen, nasi lemak':'What are you craving? e.g. nasi lemak'}" value="${esc(F.ex.q)}"><button class="btn" id="exGo" style="flex:none">Search</button></div>
     <div class="moods" data-list="ex"></div><div class="filters" data-list="ex"></div><div class="list" id="exList"></div>`;
   $('#exQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runExplore()}});
   $('#exGo').onclick=runExplore;
@@ -188,9 +190,9 @@ function renderExplore(){
 }
 function renderExList(){
   const el=$('#exList');if(!el)return;
-  if(!exQueryDone){el.innerHTML=usageBanner()+`<div class="empty"><p>Pick filters, then tap <b>Search</b>. Your favourites are left out so you only see new places.</p><p class="hint">Google searches this month: ${monthUsage()} of ${S.cap}</p></div>`;return}
+  if(!exQueryDone){el.innerHTML=(S.key?usageBanner():'')+`<div class="empty"><p>Pick filters, then tap <b>Search</b> to find restaurants near you. Your favourites are left out so you only see new places.</p><p class="hint">${S.key?`Google searches this month: ${monthUsage()} of ${S.cap}`:'Free mode: places come from OpenStreetMap. Tap Google Maps on any place to see its rating and reviews.'}</p></div>`;return}
   const list=applyFilter(exResults.filter(r=>!isFav(r)),F.ex,'ex');
-  el.innerHTML=usageBanner()+`<p class="count">${list.length} new places · Google searches this month: ${monthUsage()} of ${S.cap}</p>`+(list.length?list.map(r=>card(r,'ex')).join(''):'<div class="empty"><p>No new places match. Try a bigger distance or fewer filters.</p></div>');
+  el.innerHTML=(S.key?usageBanner():'')+`<p class="count">${list.length} new places${S.key?` · Google searches this month: ${monthUsage()} of ${S.cap}`:' · from OpenStreetMap'}</p>`+(list.length?list.map(r=>card(r,'ex')).join(''):'<div class="empty"><p>No new places match. Try a bigger distance or fewer filters.</p></div>');
 }
 const isFav=r=>favs.some(f=>(f.gid&&f.gid===r.gid)||(f.lat!=null&&r.lat!=null&&km(f,r)<0.06&&f.name.toLowerCase().slice(0,6)===r.name.toLowerCase().slice(0,6)));
 function monthUsage(){const m=new Date().toISOString().slice(0,7);if(usage.month!==m)usage={month:m,n:0};return usage.n}
@@ -238,6 +240,7 @@ async function gSearch(text,center,radiusKm,extra={}){
 async function runExplore(){
   const q=$('#exQ');if(q)F.ex.q=q.value.trim();saveF();
   const o=origin();if(!o){toast('Set your home address in Settings, or choose "Where I am now"');return}
+  if(!S.key)return runFreeExplore(o);
   const f=F.ex;const types=f.types.length?f.types.slice(0,3):[''];
   const extra={};if(f.prices.length)extra.priceLevels=f.prices.map(p=>PL[p-1]);if(f.openNow)extra.isOpenNow=true;if(f.minRating)extra.minRating=f.minRating;
   const el=$('#exList');el.innerHTML='<div class="empty"><p>Searching Google…</p></div>';
@@ -251,6 +254,51 @@ async function runExplore(){
     el.innerHTML=`<div class="empty"><p>${e.message==='cap'?`You've reached your limit of ${S.cap} Google searches this month. You can change it in Settings.`:e.message==='load'?'Could not reach Google. Check your internet connection.':'Google search failed. Check that your key is right and "Places API (New)" is turned on.'}</p></div>`;
     console.error(e);
   }
+}
+
+
+/* ---------- free explore (OpenStreetMap) ---------- */
+const CUIS=[[/malay|nasi|indonesian|padang/,'Malay'],[/chinese|dim_sum|cantonese|hainan|noodle|dumpling|hot_pot|bak_kut_teh/,'Chinese'],[/indian|banana_leaf/,'Indian'],[/mamak/,'Mamak'],[/nyonya|peranakan/,'Nyonya'],[/japanese|sushi|ramen/,'Japanese'],[/korean/,'Korean'],[/thai/,'Thai'],[/western|american|italian|pizza|burger|steak|french|mexican|pasta|grill/,'Western'],[/seafood|fish/,'Seafood'],[/dessert|ice_cream|cake|bubble_tea|donut/,'Dessert'],[/vegetarian|vegan/,'Vegetarian'],[/coffee|cafe|tea/,'Cafe'],[/chicken|fried|kebab/,'Fast food']];
+function osmType(t){const c=(t.cuisine||'').toLowerCase();for(const tok of c.split(/[;,]/))for(const [re,n] of CUIS)if(re.test(tok.trim()))return n;
+  if(t.amenity==='fast_food')return 'Fast food';if(t.amenity==='cafe')return 'Cafe';if(t.amenity==='food_court')return 'Hawker';
+  return c?c.split(/[;,]/)[0].replace(/_/g,' ').replace(/^./,x=>x.toUpperCase()):'Restaurant'}
+const OD={Mo:1,Tu:2,We:3,Th:4,Fr:5,Sa:6,Su:0};
+function osmPeriods(oh){
+  if(!oh)return null;oh=oh.trim();if(oh==='24/7')return [{o:{d:0,h:0,m:0},c:null}];
+  const per=[];
+  for(const rule of oh.split(';').map(x=>x.trim()).filter(Boolean)){
+    const m=rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?)+)?\s*(.*)$/);if(!m)return null;
+    let days=[0,1,2,3,4,5,6];
+    if(m[1]){days=[];for(const part of m[1].split(',').filter(Boolean)){const [a,b]=part.split('-');if(!(a in OD))return null;
+      if(b){let d=OD[a];for(let i=0;i<7;i++){days.push(d);if(d===OD[b])break;d=(d+1)%7}}else days.push(OD[a])}}
+    const t=m[2].trim();if(t==='off'||t==='closed'){continue}
+    const times=t.split(',').map(x=>x.trim().match(/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/));if(!times.length||times.some(x=>!x))return null;
+    for(const d of days)for(const x of times){const oh2=+x[1],om=+x[2];let ch=+x[3],cm=+x[4];let cd=d;if(ch*60+cm<=oh2*60+om||ch>=24){cd=(d+1)%7;if(ch>=24)ch-=24}
+      per.push({o:{d,h:oh2,m:om},c:{d:cd,h:ch,m:cm}})}
+  }
+  return per.length?per:null;
+}
+async function runFreeExplore(o){
+  const f=F.ex;const km=Math.min(f.maxKm||3,10);const el=$('#exList');
+  el.innerHTML='<div class="empty"><p>Looking for restaurants near you…</p></div>';
+  const ck=`${o.lat.toFixed(3)},${o.lng.toFixed(3)},${km}`;const cache=store.get('osmcache',{});
+  let raw=cache[ck]&&Date.now()-cache[ck].t<7*864e5?cache[ck].r:null;
+  try{
+    if(!raw){
+      const q=`[out:json][timeout:25];nwr(around:${km*1000},${o.lat},${o.lng})["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]["name"];out center tags 400;`;
+      const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(!res.ok)throw new Error('http '+res.status);
+      raw=(await res.json()).elements.map(e=>{const t=e.tags||{};const lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;
+        const addr=[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),t['addr:suburb']||t['addr:city'],t['addr:postcode']].filter(Boolean).join(', ');
+        return {gid:'osm:'+e.type+e.id,name:t.name,address:addr,lat,lng,type:osmType(t),cuisine:t.cuisine||'',oh:t.opening_hours||'',halal:/yes|only/.test(t['diet:halal']||'')}}).filter(r=>r.lat!=null);
+      for(const k in cache)if(Date.now()-cache[k].t>7*864e5)delete cache[k];
+      const ks=Object.keys(cache);if(ks.length>8)delete cache[ks[0]];
+      cache[ck]={t:Date.now(),r:raw};store.set('osmcache',cache);
+    }
+    exResults=raw.map(r=>({...r,periods:osmPeriods(r.oh),hoursText:r.oh,tags:r.halal?['halal']:[],
+      gUrl:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+(r.address?', '+r.address:''))}`}));
+    exQueryDone=true;renderExList();refreshMap();
+  }catch(e){console.error(e);exQueryDone=false;el.innerHTML='<div class="empty"><p>Could not load nearby places right now. Check your internet and try again in a minute.</p></div>'}
 }
 
 /* ---------- map ---------- */
@@ -458,7 +506,7 @@ function renderSettings(){
     <button class="btn ghost sm" style="margin-top:8px" data-act="resetmoods">Reset to default moods</button></div>
 
   <div class="box"><h2>Google key</h2>
-    <p>Unlocks Explore, Google ratings, opening hours, and filling in details from Google.</p>
+    <p>Optional. Explore already works for free using OpenStreetMap. A Google key adds star ratings, prices and more complete opening hours inside the app.</p>
     <input type="text" id="sKey" placeholder="Paste your key here (starts with AIza)" value="${esc(S.key)}" autocapitalize="off" spellcheck="false">
     <div class="row" style="margin-top:8px"><button class="btn" id="sKeySave">Save key</button>${S.key?'<button class="btn ghost" id="sRefresh">Refresh ratings</button>':''}</div>
     <label class="toggle" style="margin-top:8px">Max Google searches per month <input type="number" id="sCap" min="0" max="5000" value="${S.cap}" style="width:100px;flex:none"></label>
@@ -503,7 +551,7 @@ function renderSettings(){
 }
 function setHome(p){S.home={lat:p.lat,lng:p.lng,label:p.label};saveS();toast('Home address saved');if(mapReady)map.setView([p.lat,p.lng],15);render();refreshMap()}
 async function refreshRatings(){
-  const list=favs.filter(r=>r.gid&&(!r.gAt||Date.now()-r.gAt>7*864e5));
+  const list=favs.filter(r=>r.gid&&!String(r.gid).startsWith('osm:')&&(!r.gAt||Date.now()-r.gAt>7*864e5));
   if(!list.length){toast('Ratings are already up to date (refreshed within 7 days)');return}
   if(monthUsage()+list.length>S.cap){toast('This would go over your monthly Google limit');return}
   try{const {Place}=await loadGoogle();let n=0;
@@ -523,7 +571,7 @@ document.addEventListener('click',e=>{
   if(a==='ate'){const r=findR(k,m);if(r)ate(r,m);return}
   if(a==='showmap'){const r=findR(k,m);closeSheet();$('#spin').hidden=true;showTab('map');if(r)setTimeout(()=>map.setView([r.lat,r.lng],17),60);return}
   if(a==='addfav'){const r=findR(k,'ex');if(!r)return;if(isFav(r)){toast('Already in favourites');return}
-    const n={id:uid(),addedAt:Date.now(),name:r.name,address:r.address,lat:r.lat,lng:r.lng,type:(r.type||'').replace(/ restaurant$/i,''),price:r.price,priceNote:'',menu:'',notes:'',tags:[],hours:{open:'',close:'',closed:[]},myRating:0,gid:r.gid,rating:r.rating,ratingCount:r.ratingCount,gUrl:r.gUrl,periods:r.periods,gAt:Date.now()};
+    const n={id:uid(),addedAt:Date.now(),name:r.name,address:r.address,lat:r.lat,lng:r.lng,type:(r.type||'').replace(/ restaurant$/i,''),price:r.price,priceNote:'',menu:'',notes:'',tags:[],hours:{open:'',close:'',closed:[]},myRating:0,gid:r.gid,rating:r.rating,ratingCount:r.ratingCount,gUrl:r.gUrl,periods:r.periods,gAt:Date.now(),hoursText:r.hoursText||''};if(r.halal&&!n.tags.includes('halal'))n.tags.push('halal');
     favs.push(n);saveFavs();hist.forEach(h=>{if(h.key==='g:'+r.gid)h.key=n.id});saveHist();closeSheet();$('#spin').hidden=true;render();refreshMap();toast(`${r.name} added to favourites`);return}
   if(a==='fclear'){F[m]={...DEF_F,sort:F[m].sort};afterFilter(m);return}
   if(a==='savemood'){const f=F[m];openSheet(`<form class="form" id="mf"><h2>Save as mood</h2><p class="hint">${esc(fsummary(f,m))}</p><input type="text" id="mName" placeholder="Name, e.g. Payday treat" required><button class="btn wide">Save mood</button><button type="button" class="btn ghost wide" data-act="close">Cancel</button></form>`,el=>{
@@ -551,7 +599,7 @@ function addSamples(){
 /* ---------- tabs & render ---------- */
 function showTab(t){
   tab=t;$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  $('#decide').hidden=!(t==='fav'||(t==='ex'&&S.key));
+  $('#decide').hidden=!(t==='fav'||t==='ex');
   if(t==='map'){initMap();setTimeout(()=>map&&map.invalidateSize(),50)}else endPick();
   if(t!=='map')window.scrollTo(0,0);
   render();
