@@ -158,7 +158,7 @@ async function setOrigin(v){
   else if(!S.home){toast('Set your home address in Settings first');}
   S.origin=v;saveS();render();
 }
-function afterFilter(mode,keepInput){saveF();if(keepInput){renderList(mode);renderMoods(mode);updateSum(mode)}else{render()}}
+function afterFilter(mode,keepInput){saveF();if(mode==='ex')refreshMap();if(keepInput){renderList(mode);renderMoods(mode);updateSum(mode)}else{render()}}
 function updateSum(mode){const s=$(`.filters[data-list="${mode}"] .sum`);if(s)s.textContent=fsummary(F[mode],mode)}
 function renderMoods(mode){
   const box=$(`.moods[data-list="${mode}"]`);if(!box)return;
@@ -317,21 +317,23 @@ async function runFreeExplore(o){
 }
 
 /* ---------- map ---------- */
-let map,layer,meMarker,pickCb=null,mapReady=false;
+let map,layer,exLayer,meMarker,pickCb=null,mapReady=false;
 const icon=c=>L.divIcon({className:'',html:`<div class="pin ${c}"></div>`,iconSize:[28,28],iconAnchor:[14,28],popupAnchor:[0,-26]});
 function initMap(){
   if(mapReady||!window.L)return;mapReady=true;
   const c=S.home||{lat:3.139,lng:101.6869};
   map=L.map('map',{zoomControl:false}).setView([c.lat,c.lng],S.home?14:12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
   layer=L.layerGroup().addTo(map);
+  exLayer=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,disableClusteringAtZoom:17,
+    iconCreateFunction:c=>L.divIcon({className:'',html:`<div class="clus">${c.getChildCount()}</div>`,iconSize:[38,38]})}).addTo(map):L.layerGroup().addTo(map);
   map.on('click',e=>{if(pickCb){const cb=pickCb;endPick();cb({lat:e.latlng.lat,lng:e.latlng.lng})}});
   refreshMap();
 }
 function refreshMap(){
-  if(!mapReady)return;layer.clearLayers();
+  if(!mapReady)return;layer.clearLayers();exLayer.clearLayers();
   if(S.home)L.marker([S.home.lat,S.home.lng],{icon:icon('home')}).bindTooltip('Home').addTo(layer);
-  exResults.filter(r=>!isFav(r)).forEach(r=>L.marker([r.lat,r.lng],{icon:icon('ex')}).bindTooltip(r.name).on('click',()=>openSheet(card(enrich(r),'ex'))).addTo(layer));
+  applyFilter(exResults.filter(r=>!isFav(r)),F.ex,'ex').forEach(r=>L.marker([r.lat,r.lng],{icon:icon('ex')}).bindTooltip(r.name).on('click',()=>openSheet(card(r,'ex'))).addTo(exLayer));
   favs.filter(r=>r.lat!=null).forEach(r=>L.marker([r.lat,r.lng],{icon:icon('fav')}).bindTooltip(r.name).on('click',()=>openSheet(card(enrich(r),'fav'))).addTo(layer));
 }
 function startPick(cb){showTab('map');pickCb=cb;$('#pickBar').hidden=false}
@@ -546,7 +548,7 @@ function renderSettings(){
   <div class="box"><h2>Back up your list</h2>
     <p>Your places are saved on this phone only. Save a backup file now and then, so you can restore it on a new phone.</p>
     <div class="row"><button class="btn ghost" id="sExport">Save backup</button><label class="btn ghost">Restore backup<input type="file" id="sImport" accept=".json,application/json" hidden></label></div></div>
-  <p class="hint" style="text-align:center">What2Eat · map © OpenStreetMap contributors © CARTO</p>`;
+  <p class="hint" style="text-align:center">What2Eat · map © OpenStreetMap contributors</p>`;
 
   $('#sHomeFind').onclick=async()=>{const q=$('#sHomeQ').value.trim();if(!q)return;const box=$('#sHomeList');box.innerHTML='<p class="hint">Searching…</p>';
     try{const r=await geocode(q);box.innerHTML=r.length?r.map((x,i)=>`<button data-i="${i}">${esc(x.label)}</button>`).join(''):'<p class="hint">Not found. Try a shorter address or use Pick on map.</p>';
