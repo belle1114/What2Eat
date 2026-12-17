@@ -64,7 +64,9 @@ const keyOf=r=>r.id||('g:'+r.gid);
 function lastAte(r){const k=keyOf(r);let t=0;for(const h of hist)if(h.key===k||(r.gid&&h.key==='g:'+r.gid))t=Math.max(t,h.date);return t}
 function recent(r){const t=lastAte(r);return t&&Date.now()-t<S.avoidDays*864e5}
 function ago(t){const d=Math.floor((Date.now()-t)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'}
-function gmaps(r){if(r.gUrl)return r.gUrl;const q=encodeURIComponent([r.name,r.address].filter(Boolean).join(', ')||`${r.lat},${r.lng}`);return `https://www.google.com/maps/search/?api=1&query=${q}${r.gid?'&query_place_id='+encodeURIComponent(r.gid):''}`}
+function gmaps(r){const osm=String(r.gid||'').startsWith('osm:');
+  if(r.lat!=null&&(osm||!r.gid))return `https://www.google.com/maps/search/${encodeURIComponent(r.name||'restaurant')}/@${(+r.lat).toFixed(6)},${(+r.lng).toFixed(6)},19z`;
+  if(r.gUrl)return r.gUrl;const q=encodeURIComponent([r.name,r.address].filter(Boolean).join(', ')||`${r.lat},${r.lng}`);return `https://www.google.com/maps/search/?api=1&query=${q}${r.gid?'&query_place_id='+encodeURIComponent(r.gid):''}`}
 function waze(r){return r.lat!=null?`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(r.address||r.name)}&navigate=yes`}
 
 function enrich(r){const o=origin();const d=(o&&r.lat!=null)?km(o,r):null;return {...r,d,t:d==null?null:driveMin(d),open:isOpen(r)}}
@@ -278,6 +280,19 @@ function osmPeriods(oh){
   }
   return per.length?per:null;
 }
+const addrCache=store.get('addrcache',{});let filling=false;
+async function fillAddresses(){
+  if(filling)return;filling=true;
+  try{
+    const todo=applyFilter(exResults.filter(r=>!isFav(r)),F.ex,'ex').filter(r=>!r.address).slice(0,15).map(x=>exResults.find(y=>y.gid===x.gid)).filter(Boolean);
+    for(const r of todo){
+      if(tab!=='ex'||!exResults.includes(r))break;
+      const a=await revgeo(r);const short=a.split(', ').filter(x=>x!==r.name).slice(0,4).join(', ');
+      if(short){r.address=short;addrCache[r.gid]=short;store.set('addrcache',addrCache);renderExList()}
+      await new Promise(ok=>setTimeout(ok,1100));
+    }
+  }finally{filling=false}
+}
 async function runFreeExplore(o){
   const f=F.ex;const km=Math.min(f.maxKm||3,10);const el=$('#exList');
   el.innerHTML='<div class="empty"><p>Looking for restaurants near you…</p></div>';
@@ -296,8 +311,8 @@ async function runFreeExplore(o){
       cache[ck]={t:Date.now(),r:raw};store.set('osmcache',cache);
     }
     exResults=raw.map(r=>({...r,periods:osmPeriods(r.oh),hoursText:r.oh,tags:r.halal?['halal']:[],
-      gUrl:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+(r.address?', '+r.address:''))}`}));
-    exQueryDone=true;renderExList();refreshMap();
+      address:r.address||addrCache[r.gid]||''}));
+    exQueryDone=true;renderExList();refreshMap();fillAddresses();
   }catch(e){console.error(e);exQueryDone=false;el.innerHTML='<div class="empty"><p>Could not load nearby places right now. Check your internet and try again in a minute.</p></div>'}
 }
 
@@ -572,6 +587,7 @@ document.addEventListener('click',e=>{
   if(a==='showmap'){const r=findR(k,m);closeSheet();$('#spin').hidden=true;showTab('map');if(r)setTimeout(()=>map.setView([r.lat,r.lng],17),60);return}
   if(a==='addfav'){const r=findR(k,'ex');if(!r)return;if(isFav(r)){toast('Already in favourites');return}
     const n={id:uid(),addedAt:Date.now(),name:r.name,address:r.address,lat:r.lat,lng:r.lng,type:(r.type||'').replace(/ restaurant$/i,''),price:r.price,priceNote:'',menu:'',notes:'',tags:[],hours:{open:'',close:'',closed:[]},myRating:0,gid:r.gid,rating:r.rating,ratingCount:r.ratingCount,gUrl:r.gUrl,periods:r.periods,gAt:Date.now(),hoursText:r.hoursText||''};if(r.halal&&!n.tags.includes('halal'))n.tags.push('halal');
+    if(!n.address&&n.lat!=null)revgeo(n).then(a=>{if(a){n.address=a.split(', ').filter(x=>x!==n.name).slice(0,4).join(', ');saveFavs();render()}});
     favs.push(n);saveFavs();hist.forEach(h=>{if(h.key==='g:'+r.gid)h.key=n.id});saveHist();closeSheet();$('#spin').hidden=true;render();refreshMap();toast(`${r.name} added to favourites`);return}
   if(a==='fclear'){F[m]={...DEF_F,sort:F[m].sort};afterFilter(m);return}
   if(a==='savemood'){const f=F[m];openSheet(`<form class="form" id="mf"><h2>Save as mood</h2><p class="hint">${esc(fsummary(f,m))}</p><input type="text" id="mName" placeholder="Name, e.g. Payday treat" required><button class="btn wide">Save mood</button><button type="button" class="btn ghost wide" data-act="close">Cancel</button></form>`,el=>{
