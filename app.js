@@ -78,7 +78,7 @@ function applyFilter(list,f,mode){
     if((mode==='fav'||!S.key)&&q&&![r.name,r.type,r.cuisine,r.menu,r.notes,r.address,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q))return false;
     if(f.maxKm&&(r.d==null||r.d>f.maxKm))return false;
     if(f.maxMin&&(r.t==null||r.t>f.maxMin))return false;
-    const freeEx=mode==='ex'&&!S.key;
+    const freeEx=mode==='ex'&&(!S.key||exResults.some(r=>String(r.gid).startsWith('osm:')));
     if(!freeEx&&f.prices.length&&!f.prices.includes(r.price))return false;
     if((mode==='fav'||!S.key)&&f.types.length&&!f.types.some(t=>(r.type||'').toLowerCase()===t.toLowerCase()))return false;
     if(mode==='fav'&&f.tags.length&&!f.tags.some(t=>(r.tags||[]).some(x=>x.toLowerCase()===t.toLowerCase())))return false;
@@ -196,7 +196,8 @@ function renderExList(){
   const el=$('#exList');if(!el)return;
   if(!exQueryDone){el.innerHTML=(S.key?usageBanner():'')+`<div class="empty"><p>Pick filters, then tap <b>Search</b> to find restaurants near you. Your favourites are left out so you only see new places.</p><p class="hint">${S.key?`Google searches this month: ${monthUsage()} of ${S.cap}`:'Free mode: places come from OpenStreetMap. Tap Google Maps on any place to see its rating and reviews.'}</p></div>`;return}
   const list=applyFilter(exResults.filter(r=>!isFav(r)),F.ex,'ex');
-  el.innerHTML=(S.key?usageBanner():'')+`<p class="count">${list.length} new places${S.key?` · Google searches this month: ${monthUsage()} of ${S.cap}`:' · from OpenStreetMap'}</p>`+(list.length?list.map(r=>card(r,'ex')).join(''):'<div class="empty"><p>No new places match. Try a bigger distance or fewer filters.</p></div>');
+  const osmRes=exResults.some(r=>String(r.gid).startsWith('osm:'));
+  el.innerHTML=(S.key?usageBanner():'')+`<p class="count">${list.length} new places${osmRes?' · from OpenStreetMap (free)':` · Google searches this month: ${monthUsage()} of ${S.cap}`}</p>`+(list.length?list.map(r=>card(r,'ex')).join(''):'<div class="empty"><p>No new places match. Try a bigger distance or fewer filters.</p></div>');
 }
 const isFav=r=>favs.some(f=>(f.gid&&f.gid===r.gid)||(f.lat!=null&&r.lat!=null&&km(f,r)<0.06&&f.name.toLowerCase().slice(0,6)===r.name.toLowerCase().slice(0,6)));
 function monthUsage(){const m=new Date().toISOString().slice(0,7);if(usage.month!==m)usage={month:m,n:0};return usage.n}
@@ -254,6 +255,8 @@ async function runExplore(){
       (await gSearch(text,o,f.maxKm||5,extra)).forEach(r=>all.set(r.gid,r));}
     exResults=[...all.values()];exQueryDone=true;renderExList();refreshMap();
   }catch(e){
+    console.error(e);toast(e.message==='cap'?'Google limit reached, showing free results instead':'Google not available, showing free results instead');
+    useFree=true;try{await runFreeExplore(o)}finally{useFree=false}return;
     exQueryDone=false;
     el.innerHTML=`<div class="empty"><p>${e.message==='cap'?`You've reached your limit of ${S.cap} Google searches this month. You can change it in Settings.`:e.message==='load'?'Could not reach Google. Check your internet connection.':'Google search failed. Check that your key is right and "Places API (New)" is turned on.'}</p></div>`;
     console.error(e);
@@ -282,6 +285,7 @@ function osmPeriods(oh){
   }
   return per.length?per:null;
 }
+let useFree=false;
 const addrCache=store.get('addrcache',{});let filling=false;
 async function fillAddresses(){
   if(filling)return;filling=true;
