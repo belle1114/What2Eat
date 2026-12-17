@@ -64,10 +64,12 @@ const keyOf=r=>r.id||('g:'+r.gid);
 function lastAte(r){const k=keyOf(r);let t=0;for(const h of hist)if(h.key===k||(r.gid&&h.key==='g:'+r.gid))t=Math.max(t,h.date);return t}
 function recent(r){const t=lastAte(r);return t&&Date.now()-t<S.avoidDays*864e5}
 function ago(t){const d=Math.floor((Date.now()-t)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'}
-function placeQuery(r){const ad=(r.address||'').replace(/^Sample address.*/,'');return [r.name,ad].filter(Boolean).join(', ')}
+function placeArea(r){const ad=(r.address||'').replace(/^Sample address.*/,'');if(!ad)return '';
+  const parts=ad.split(',').map(x=>x.trim()).filter(x=>x&&!/^\d+[A-Za-z-]*$/.test(x)&&!/^\d{5}$/.test(x)&&x!=='Malaysia');
+  return parts.slice(-2).join(', ')}
 function gmaps(r){if(r.gid&&!String(r.gid).startsWith('osm:')&&r.gUrl)return r.gUrl;
-  const q=placeQuery(r)||(r.lat!=null?`${r.lat},${r.lng}`:'');return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`}
-function waze(r){const q=placeQuery(r);return q?`https://waze.com/ul?q=${encodeURIComponent(q)}&navigate=yes`:`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`}
+  const q=[r.name,placeArea(r)].filter(Boolean).join(', ')||(r.lat!=null?`${r.lat},${r.lng}`:'');return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`}
+function waze(r){return r.lat!=null?`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent([r.name,r.address].filter(Boolean).join(', '))}&navigate=yes`}
 
 function enrich(r){const o=origin();const d=(o&&r.lat!=null)?km(o,r):null;return {...r,d,t:d==null?null:driveMin(d),open:isOpen(r)}}
 function applyFilter(list,f,mode){
